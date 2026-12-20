@@ -1,0 +1,18 @@
+[Unit]
+Description=Linux Host Monitor HTTP API
+After=network.target
+
+[Service]
+Type=simple
+User=amir
+Group=amir
+Environment=LISTEN_ADDR=127.0.0.1:8080
+ExecStart=/opt/linux-host-monitor/linux-host-monitor
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

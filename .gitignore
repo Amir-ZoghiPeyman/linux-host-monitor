@@ -1,0 +1,13 @@
+# Compiled binaries
+bin/
+*.exe
+*.out
+
+# Environment / local secrets
+.env
+*.local
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
