@@ -34,6 +34,7 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to collect disk metrics", http.StatusInternalServerError)
 		return
 	}
+	units := metrics.CollectSystemdUnits([]string{"nginx", "linux-host-monitor"})
 
 	var b strings.Builder
 
@@ -61,7 +62,13 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(&b, "# TYPE host_disk_bytes gauge\n")
 	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"total\"} %d\n", disk.MountPath, disk.TotalBytes)
 	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"available\"} %d\n", disk.MountPath, disk.AvailableBytes)
-	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"used\"} %d\n", disk.MountPath, disk.UsedBytes)
+	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"used\"} %d\n\n", disk.MountPath, disk.UsedBytes)
+
+	fmt.Fprintf(&b, "# HELP host_systemd_unit_active Systemd unit active state (1=active, 0=inactive).\n")
+	fmt.Fprintf(&b, "# TYPE host_systemd_unit_active gauge\n")
+	for _, u := range units {
+		fmt.Fprintf(&b, "host_systemd_unit_active{unit=%q} %d\n", u.Unit, u.Value)
+	}
 
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	w.WriteHeader(http.StatusOK)

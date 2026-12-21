@@ -1,0 +1,92 @@
+groups:
+  - name: linux-host-monitor-alerts
+    rules:
+      - alert: HostMonitorTargetDown
+        expr: up{job="linux-host-monitor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Linux Host Monitor target is down"
+          description: "Prometheus cannot scrape /metrics from {{ $labels.instance }} for more than 1 minute."
+
+      - alert: HighCpuLoadAverage5m
+        expr: host_cpu_load_average{interval="5m"} > 4
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5-minute CPU load average"
+          description: "5m load average is {{ $value }} on {{ $labels.instance }}."
+
+      - alert: LowAvailableMemory
+        expr: host_memory_bytes{type="available"} < 1073741824
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low available memory (< 1 GiB)"
+          description: "Available memory dropped to {{ $value }} bytes on {{ $labels.instance }}."
+
+      - alert: HighRootDiskUsage
+        expr: (host_disk_bytes{mount="/",type="used"} / host_disk_bytes{mount="/",type="total"}) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root filesystem usage above 85%"
+          description: "Root disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}."
+
+      - alert: SystemdUnitInactive
+        expr: host_systemd_unit_active == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Systemd unit {{ $labels.unit }} is inactive"
+          description: "Unit {{ $labels.unit }} is not active on {{ $labels.instance }}."
+    rules:
+      - alert: HostMonitorTargetDown
+        expr: up{job="linux-host-monitor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Linux Host Monitor target is down"
+          description: "Prometheus cannot scrape /metrics from {{ $labels.instance }} for more than 1 minute."
+
+      - alert: HighCpuLoadAverage5m
+        expr: host_cpu_load_average{interval="5m"} > 4
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5-minute CPU load average"
+          description: "5m load average is {{ $value }} on {{ $labels.instance }}."
+
+      - alert: LowAvailableMemory
+        expr: host_memory_bytes{type="available"} < 1073741824
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low available memory (< 1 GiB)"
+          description: "Available memory dropped to {{ $value }} bytes on {{ $labels.instance }}."
+
+      - alert: HighRootDiskUsage
+        expr: (host_disk_bytes{mount="/",type="used"} / host_disk_bytes{mount="/",type="total"}) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root filesystem usage above 85%"
+          description: "Root disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}."
+
+      - alert: SystemdUnitInactive
+        expr: host_systemd_unit_active == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Systemd unit {{ $labels.unit }} is inactive"
+          description: "Unit {{ $labels.unit }} is not active on {{ $labels.instance }}."
