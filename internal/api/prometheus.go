@@ -1,0 +1,69 @@
+package api
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/Amir-ZoghiPeyman/linux-host-monitor/internal/metrics"
+)
+
+func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	host, err := metrics.CollectHost()
+	if err != nil {
+		http.Error(w, "failed to collect host metrics", http.StatusInternalServerError)
+		return
+	}
+	cpu, err := metrics.CollectCPU()
+	if err != nil {
+		http.Error(w, "failed to collect cpu metrics", http.StatusInternalServerError)
+		return
+	}
+	mem, err := metrics.CollectMemory()
+	if err != nil {
+		http.Error(w, "failed to collect memory metrics", http.StatusInternalServerError)
+		return
+	}
+	disk, err := metrics.CollectDisk("/")
+	if err != nil {
+		http.Error(w, "failed to collect disk metrics", http.StatusInternalServerError)
+		return
+	}
+
+	var b strings.Builder
+
+	fmt.Fprintf(&b, "# HELP host_uptime_seconds System uptime in seconds.\n")
+	fmt.Fprintf(&b, "# TYPE host_uptime_seconds gauge\n")
+	fmt.Fprintf(&b, "host_uptime_seconds{hostname=%q} %.2f\n\n", host.Hostname, host.UptimeSeconds)
+
+	fmt.Fprintf(&b, "# HELP host_cpu_cores Number of logical CPU cores.\n")
+	fmt.Fprintf(&b, "# TYPE host_cpu_cores gauge\n")
+	fmt.Fprintf(&b, "host_cpu_cores %d\n\n", cpu.Cores)
+
+	fmt.Fprintf(&b, "# HELP host_cpu_load_average System load average.\n")
+	fmt.Fprintf(&b, "# TYPE host_cpu_load_average gauge\n")
+	fmt.Fprintf(&b, "host_cpu_load_average{interval=\"1m\"} %.2f\n", cpu.Load1)
+	fmt.Fprintf(&b, "host_cpu_load_average{interval=\"5m\"} %.2f\n", cpu.Load5)
+	fmt.Fprintf(&b, "host_cpu_load_average{interval=\"15m\"} %.2f\n\n", cpu.Load15)
+
+	fmt.Fprintf(&b, "# HELP host_memory_bytes Memory usage in bytes.\n")
+	fmt.Fprintf(&b, "# TYPE host_memory_bytes gauge\n")
+	fmt.Fprintf(&b, "host_memory_bytes{type=\"total\"} %d\n", mem.TotalBytes)
+	fmt.Fprintf(&b, "host_memory_bytes{type=\"available\"} %d\n", mem.AvailableBytes)
+	fmt.Fprintf(&b, "host_memory_bytes{type=\"used\"} %d\n\n", mem.UsedBytes)
+
+	fmt.Fprintf(&b, "# HELP host_disk_bytes Disk usage in bytes.\n")
+	fmt.Fprintf(&b, "# TYPE host_disk_bytes gauge\n")
+	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"total\"} %d\n", disk.MountPath, disk.TotalBytes)
+	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"available\"} %d\n", disk.MountPath, disk.AvailableBytes)
+	fmt.Fprintf(&b, "host_disk_bytes{mount=%q,type=\"used\"} %d\n", disk.MountPath, disk.UsedBytes)
+
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(b.String()))
+}
