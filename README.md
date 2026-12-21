@@ -1,70 +1,82 @@
 # Linux Host Monitor
 
-A lightweight, zero-dependency HTTP monitoring API built in Go for Linux hosts, managed via `systemd`, fronted by `Nginx` as a reverse proxy, and verified with a Bash healthcheck script.
+A lightweight Go-based host monitoring service exposing system health and Prometheus metrics, paired with a ready-to-use Prometheus + Grafana observability stack, systemd monitoring, Docker support, and GitHub Actions CI.
 
-## Architecture
+## Features
 
-```text
-Client ──▶ Nginx (:80) ──▶ Go HTTP API (127.0.0.1:8080) ──▶ /proc & statfs
-                                  │
-                              systemd
+- **HTTP API:**
+  - `GET /api/v1/health` — JSON health check endpoint
+  - `GET /api/v1/metrics` — JSON host metrics snapshot
+  - `GET /metrics` — Prometheus-compatible metrics endpoint
+- **Host & Systemd Metrics:**
+  - Uptime (`host_uptime_seconds`)
+  - CPU cores & load averages (`host_cpu_cores`, `host_cpu_load_average`)
+  - Memory usage (`host_memory_bytes`)
+  - Root disk usage (`host_disk_bytes`)
+  - Systemd unit status (`host_systemd_unit_active` for `nginx`, `linux-host-monitor`)
+- **Monitoring Stack (Docker Compose):**
+  - Prometheus scraping & alerting rules (`deploy/monitoring/alerts.yml`)
+  - Auto-provisioned Grafana dashboard (`linux-host-monitor.json`)
+- **Containerized Build:** Multi-stage `Dockerfile` (Go 1.26 / Alpine 3.21, non-root user)
+- **Automated Testing & CI:** Unit tests with `httptest`, race detector, and Docker build verification via GitHub Actions
+
+## Quick Start
+
+### 1. Run Locally (Go)
+
+```bash
+go test -race ./...
+go build -o bin/linux-host-monitor ./cmd/server
+./bin/linux-host-monitor
 ```
 
-## Endpoints
+Test the endpoints:
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/v1/health` | Service health check (`{"status":"ok"}`) |
-| `GET` | `/api/v1/metrics` | Host, CPU load/cores, memory (`MemAvailable`), and root disk metrics |
+```bash
+curl http://127.0.0.1:8080/api/v1/health
+curl http://127.0.0.1:8080/metrics
+```
+
+### 2. Run with Docker
+
+```bash
+docker build -t linux-host-monitor:local .
+docker run --rm -p 8080:8080 linux-host-monitor:local
+```
+
+### 3. Start the Monitoring Stack (Prometheus + Grafana)
+
+```bash
+cd deploy/monitoring
+docker compose up -d
+```
+
+- **Grafana:** `http://127.0.0.1:3000` (includes the pre-provisioned Linux Host Monitor dashboard)
+- **Prometheus:** Configured with alert rules from `deploy/monitoring/alerts.yml`
+
+To also run the Go service inside Compose (optional profile):
+
+```bash
+docker compose --profile app up -d
+```
 
 ## Project Structure
 
 ```text
 .
-├── cmd/server/main.go             # HTTP server with graceful shutdown
-├── internal/api/handlers.go       # REST handlers
-├── internal/metrics/              # /proc and syscall.Statfs collectors
-│   ├── cpu.go
-│   ├── disk.go
-│   ├── host.go
-│   └── memory.go
-├── deploy/
-│   ├── linux-host-monitor.service # systemd unit file
-│   └── nginx.conf                 # Nginx reverse proxy config
-└── scripts/
-    └── healthcheck.sh             # Service & HTTP healthcheck script
+├── cmd/server/                  # Application entrypoint
+├── internal/
+│   ├── api/                     # HTTP handlers, Prometheus exporter & tests
+│   └── metrics/                 # Host, CPU, memory, disk & systemd collectors
+├── deploy/monitoring/           # Docker Compose, Prometheus, alerts & Grafana provisioning
+├── .github/workflows/ci.yml     # GitHub Actions CI pipeline
+└── Dockerfile                   # Multi-stage container build
 ```
 
-## Quick Start
+## Alerts Included
 
-### Build & Run Locally
-
-```bash
-go vet ./...
-go build -o bin/linux-host-monitor ./cmd/server
-./bin/linux-host-monitor
-```
-
-### Deploy with systemd
-
-```bash
-sudo mkdir -p /opt/linux-host-monitor
-sudo cp bin/linux-host-monitor /opt/linux-host-monitor/linux-host-monitor
-sudo cp deploy/linux-host-monitor.service /etc/systemd/system/linux-host-monitor.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now linux-host-monitor
-```
-
-### Configure Nginx Reverse Proxy
-
-```bash
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/linux-host-monitor
-sudo ln -sf /etc/nginx/sites-available/linux-host-monitor /etc/nginx/sites-enabled/linux-host-monitor
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### Health Check
-
-```bash
-./scripts/healthcheck.sh
-```
+- `HostMonitorTargetDown` — Target unreachable for > 1m
+- `HighCpuLoadAverage5m` — 5m load average > 4 for 5m
+- `LowAvailableMemory` — Available memory < 1 GiB for 5m
+- `HighRootDiskUsage` — Root filesystem usage > 85% for 10m
+- `SystemdUnitInactive` — Tracked systemd unit is inactive for 1m
