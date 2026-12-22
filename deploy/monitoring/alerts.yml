@@ -1,5 +1,5 @@
 groups:
-  - name: linux-host-monitor-alerts
+  - name: linux_host_monitor_alerts
     rules:
       - alert: HostMonitorTargetDown
         expr: up{job="linux-host-monitor"} == 0
@@ -7,17 +7,17 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Linux Host Monitor target is down"
-          description: "Prometheus cannot scrape /metrics from {{ $labels.instance }} for more than 1 minute."
+          summary: "Host monitor target is down"
+          description: "Prometheus cannot scrape linux-host-monitor metrics for more than 1 minute."
 
       - alert: HighCpuLoadAverage5m
-        expr: host_cpu_load_average{interval="5m"} > 4
+        expr: host_cpu_load_average{period="5m"} > 4
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "High 5-minute CPU load average"
-          description: "5m load average is {{ $value }} on {{ $labels.instance }}."
+          summary: "High 5m CPU load average"
+          description: "5-minute load average is above 4 for 5 minutes."
 
       - alert: LowAvailableMemory
         expr: host_memory_bytes{type="available"} < 1073741824
@@ -25,8 +25,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Low available memory (< 1 GiB)"
-          description: "Available memory dropped to {{ $value }} bytes on {{ $labels.instance }}."
+          summary: "Low available memory"
+          description: "Available host memory is below 1 GiB for 5 minutes."
 
       - alert: HighRootDiskUsage
         expr: (host_disk_bytes{mount="/",type="used"} / host_disk_bytes{mount="/",type="total"}) > 0.85
@@ -34,59 +34,14 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Root filesystem usage above 85%"
-          description: "Root disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}."
+          summary: "High root disk usage"
+          description: "Root filesystem usage is above 85% for 10 minutes."
 
       - alert: SystemdUnitInactive
         expr: host_systemd_unit_active == 0
         for: 1m
         labels:
-          severity: critical
-        annotations:
-          summary: "Systemd unit {{ $labels.unit }} is inactive"
-          description: "Unit {{ $labels.unit }} is not active on {{ $labels.instance }}."
-    rules:
-      - alert: HostMonitorTargetDown
-        expr: up{job="linux-host-monitor"} == 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Linux Host Monitor target is down"
-          description: "Prometheus cannot scrape /metrics from {{ $labels.instance }} for more than 1 minute."
-
-      - alert: HighCpuLoadAverage5m
-        expr: host_cpu_load_average{interval="5m"} > 4
-        for: 5m
-        labels:
           severity: warning
         annotations:
-          summary: "High 5-minute CPU load average"
-          description: "5m load average is {{ $value }} on {{ $labels.instance }}."
-
-      - alert: LowAvailableMemory
-        expr: host_memory_bytes{type="available"} < 1073741824
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Low available memory (< 1 GiB)"
-          description: "Available memory dropped to {{ $value }} bytes on {{ $labels.instance }}."
-
-      - alert: HighRootDiskUsage
-        expr: (host_disk_bytes{mount="/",type="used"} / host_disk_bytes{mount="/",type="total"}) > 0.85
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Root filesystem usage above 85%"
-          description: "Root disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}."
-
-      - alert: SystemdUnitInactive
-        expr: host_systemd_unit_active == 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Systemd unit {{ $labels.unit }} is inactive"
-          description: "Unit {{ $labels.unit }} is not active on {{ $labels.instance }}."
+          summary: "Systemd unit is inactive"
+          description: "Tracked systemd unit {{ $labels.unit }} is inactive for more than 1 minute."

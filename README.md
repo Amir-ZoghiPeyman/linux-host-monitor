@@ -1,6 +1,24 @@
-# Linux Host Monitor
+<p align="center">
+  <img src="docs/images/banner.webp" alt="LHM (Linux Host Monitor) Banner" width="100%" />
+</p>
 
-A lightweight Go-based host monitoring service exposing system health and Prometheus metrics, paired with a ready-to-use Prometheus + Grafana observability stack, systemd monitoring, Docker support, and GitHub Actions CI.
+# LHM
+
+LHM (Linux Host Monitor) is a lightweight Go-based host monitoring service exposing system health and Prometheus metrics, paired with a ready-to-use Prometheus + Grafana observability stack, systemd monitoring, Docker support, and GitHub Actions CI.
+
+## Screenshots
+
+### Observability Stack
+
+|                      Grafana Dashboard                       |                     Prometheus Targets                     |                Prometheus Alerts / Rules                 |
+| :----------------------------------------------------------: | :--------------------------------------------------------: | :------------------------------------------------------: |
+| ![LHM Grafana Dashboard](docs/images/grafana-dashboard.webp) | ![Prometheus Targets](docs/images/prometheus-targets.webp) | ![Prometheus Alerts](docs/images/prometheus-alerts.webp) |
+
+### Host Service & CLI Verification
+
+|                       Systemd & API Health                       |                  Docker Compose & CI                  |
+| :--------------------------------------------------------------: | :---------------------------------------------------: |
+| ![Terminal Health and Metrics](docs/images/terminal-health.webp) | ![Docker Stack Status](docs/images/docker-stack.webp) |
 
 ## Features
 
