@@ -1,0 +1,9 @@
+lhm_repo_dir: /home/amir/projects/linux-host-monitor
+lhm_binary_source: "{{ lhm_repo_dir }}/bin/linux-host-monitor"
+lhm_install_dir: /opt/linux-host-monitor
+lhm_binary_name: linux-host-monitor
+lhm_service_name: linux-host-monitor
+lhm_user: amir
+lhm_group: amir
+lhm_listen_addr: 127.0.0.1:8080
+lhm_monitoring_dir: "{{ lhm_repo_dir }}/deploy/monitoring"

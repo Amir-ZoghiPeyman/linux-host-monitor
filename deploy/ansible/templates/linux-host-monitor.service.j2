@@ -1,0 +1,18 @@
+[Unit]
+Description=Linux Host Monitor HTTP API
+After=network.target
+
+[Service]
+Type=simple
+User={{ lhm_user }}
+Group={{ lhm_group }}
+Environment=LISTEN_ADDR={{ lhm_listen_addr }}
+ExecStart={{ lhm_install_dir }}/{{ lhm_binary_name }}
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

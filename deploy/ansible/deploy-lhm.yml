@@ -1,0 +1,60 @@
+---
+- name: Deploy LHM (Linux Host Monitor)
+  hosts: lhm_hosts
+  become: true
+
+  tasks:
+    - name: Ensure install directory exists
+      ansible.builtin.file:
+        path: "{{ lhm_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy LHM binary to install directory
+      ansible.builtin.copy:
+        src: "{{ lhm_binary_source }}"
+        dest: "{{ lhm_install_dir }}/{{ lhm_binary_name }}"
+        owner: "{{ lhm_user }}"
+        group: "{{ lhm_group }}"
+        mode: "0755"
+        remote_src: true
+      notify: Restart LHM service
+
+    - name: Render systemd service unit
+      ansible.builtin.template:
+        src: templates/linux-host-monitor.service.j2
+        dest: "/etc/systemd/system/{{ lhm_service_name }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart LHM service
+
+    - name: Ensure LHM systemd service is enabled and running
+      ansible.builtin.systemd:
+        name: "{{ lhm_service_name }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Flush handlers before health check
+      ansible.builtin.meta: flush_handlers
+
+    - name: Verify LHM health endpoint
+      ansible.builtin.uri:
+        url: "http://{{ lhm_listen_addr }}/api/v1/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health_check
+      retries: 5
+      delay: 2
+      until: health_check.status == 200 and ('"ok"' in health_check.content)
+
+  handlers:
+    - name: Restart LHM service
+      ansible.builtin.systemd:
+        name: "{{ lhm_service_name }}"
+        state: restarted
+        daemon_reload: true
