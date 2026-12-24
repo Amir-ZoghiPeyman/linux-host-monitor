@@ -35,6 +35,7 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	units := metrics.CollectSystemdUnits([]string{"nginx", "linux-host-monitor"})
+	netStats, netErr := metrics.CollectNetwork()
 
 	var b strings.Builder
 
@@ -68,6 +69,44 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(&b, "# TYPE host_systemd_unit_active gauge\n")
 	for _, u := range units {
 		fmt.Fprintf(&b, "host_systemd_unit_active{unit=%q} %d\n", u.Unit, u.Value)
+	}
+
+	if netErr == nil && len(netStats) > 0 {
+		fmt.Fprintf(&b, "\n# HELP host_net_receive_bytes_total Total bytes received per network interface.\n")
+		fmt.Fprintf(&b, "# TYPE host_net_receive_bytes_total counter\n")
+		for _, iface := range netStats {
+			if iface.Device == "lo" {
+				continue
+			}
+			fmt.Fprintf(&b, "host_net_receive_bytes_total{device=%q} %d\n", iface.Device, iface.ReceiveBytes)
+		}
+
+		fmt.Fprintf(&b, "\n# HELP host_net_transmit_bytes_total Total bytes transmitted per network interface.\n")
+		fmt.Fprintf(&b, "# TYPE host_net_transmit_bytes_total counter\n")
+		for _, iface := range netStats {
+			if iface.Device == "lo" {
+				continue
+			}
+			fmt.Fprintf(&b, "host_net_transmit_bytes_total{device=%q} %d\n", iface.Device, iface.TransmitBytes)
+		}
+
+		fmt.Fprintf(&b, "\n# HELP host_net_receive_drops_total Total receive packet drops per network interface.\n")
+		fmt.Fprintf(&b, "# TYPE host_net_receive_drops_total counter\n")
+		for _, iface := range netStats {
+			if iface.Device == "lo" {
+				continue
+			}
+			fmt.Fprintf(&b, "host_net_receive_drops_total{device=%q} %d\n", iface.Device, iface.ReceiveDrops)
+		}
+
+		fmt.Fprintf(&b, "\n# HELP host_net_transmit_drops_total Total transmit packet drops per network interface.\n")
+		fmt.Fprintf(&b, "# TYPE host_net_transmit_drops_total counter\n")
+		for _, iface := range netStats {
+			if iface.Device == "lo" {
+				continue
+			}
+			fmt.Fprintf(&b, "host_net_transmit_drops_total{device=%q} %d\n", iface.Device, iface.TransmitDrops)
+		}
 	}
 
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
