@@ -98,3 +98,18 @@ docker compose --profile app up -d
 - `LowAvailableMemory` — Available memory < 1 GiB for 5m
 - `HighRootDiskUsage` — Root filesystem usage > 85% for 10m
 - `SystemdUnitInactive` — Tracked systemd unit is inactive for 1m
+
+## Metrics Contract & Network I/O
+
+Exposed Prometheus metrics on `/metrics` (default listen address `127.0.0.1:8080`, configurable via `LISTEN_ADDR`):
+
+- `host_net_receive_bytes_total{device="..."}` (counter)
+- `host_net_transmit_bytes_total{device="..."}` (counter)
+- `host_net_receive_drops_total{device="..."}` (counter)
+- `host_net_transmit_drops_total{device="..."}` (counter)
+
+### Example PromQL / Grafana Queries
+
+- RX rate: `sum by (device) (rate(host_net_receive_bytes_total[1m]))`
+- TX rate: `sum by (device) (rate(host_net_transmit_bytes_total[1m]))`
+- TX drops (5m): `increase(host_net_transmit_drops_total[5m])`
