@@ -34,7 +34,7 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to collect disk metrics", http.StatusInternalServerError)
 		return
 	}
-	units := metrics.CollectSystemdUnits([]string{"nginx", "linux-host-monitor"})
+	units := metrics.CollectSystemdUnits(systemdUnitsFromEnv())
 	netStats, netErr := metrics.CollectNetwork()
 
 	var b strings.Builder
