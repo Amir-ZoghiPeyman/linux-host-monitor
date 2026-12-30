@@ -36,6 +36,7 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	units := metrics.CollectSystemdUnits(systemdUnitsFromEnv())
 	netStats, netErr := metrics.CollectNetwork()
+	diskStats, diskErr := metrics.CollectDiskIO()
 
 	var b strings.Builder
 
@@ -106,6 +107,26 @@ func PrometheusMetricsHandler(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			fmt.Fprintf(&b, "host_net_transmit_drops_total{device=%q} %d\n", iface.Device, iface.TransmitDrops)
+		}
+	}
+
+	if diskErr == nil && len(diskStats) > 0 {
+		fmt.Fprintf(&b, "\n# HELP host_disk_read_bytes_total Total bytes read per block device.\n")
+		fmt.Fprintf(&b, "# TYPE host_disk_read_bytes_total counter\n")
+		for _, d := range diskStats {
+			fmt.Fprintf(&b, "host_disk_read_bytes_total{device=%q} %d\n", d.Device, d.ReadBytes)
+		}
+
+		fmt.Fprintf(&b, "\n# HELP host_disk_write_bytes_total Total bytes written per block device.\n")
+		fmt.Fprintf(&b, "# TYPE host_disk_write_bytes_total counter\n")
+		for _, d := range diskStats {
+			fmt.Fprintf(&b, "host_disk_write_bytes_total{device=%q} %d\n", d.Device, d.WriteBytes)
+		}
+
+		fmt.Fprintf(&b, "\n# HELP host_disk_io_time_seconds_total Total time spent doing I/O in seconds.\n")
+		fmt.Fprintf(&b, "# TYPE host_disk_io_time_seconds_total counter\n")
+		for _, d := range diskStats {
+			fmt.Fprintf(&b, "host_disk_io_time_seconds_total{device=%q} %.3f\n", d.Device, float64(d.IOTimeMillis)/1000.0)
 		}
 	}
 
