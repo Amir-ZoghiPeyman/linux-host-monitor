@@ -11,7 +11,7 @@ groups:
           description: "Prometheus cannot scrape linux-host-monitor metrics for more than 1 minute."
 
       - alert: HighCpuLoadAverage5m
-        expr: host_cpu_load_average{period="5m"} > 4
+        expr: host_cpu_load_average{interval="5m"} > 4
         for: 5m
         labels:
           severity: warning
@@ -45,3 +45,12 @@ groups:
         annotations:
           summary: "Systemd unit is inactive"
           description: "Tracked systemd unit {{ $labels.unit }} is inactive for more than 1 minute."
+
+      - alert: HostNetTransmitDropsSpike
+        expr: sum by (device) (increase(host_net_transmit_drops_total[5m])) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Network transmit packet drops detected"
+          description: "Interface {{ $labels.device }} experienced transmit packet drops over the last 5 minutes."
