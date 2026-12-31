@@ -1,13 +1,63 @@
-# Compiled binaries
+# Compiled binaries & Go build/test artifacts
 bin/
+dist/
+/linux-host-monitor
 *.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
 *.out
+coverage.*
+cover.html
+cpu.prof
+mem.prof
 
-# Environment / local secrets
+# Environment, secrets & certificates
 .env
+.env.*
+!.env.example
 *.local
+*.secret
+*.pem
+*.key
+*.crt
+*credentials*.json
 
-# Editor / OS files
+# Ansible & ops temporary files
+*.retry
+.ansible/
+
+# AI agent & assistant local configs/skills
+.agent/
+.agents/
+.claude/
+.cursor/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# Logs, backups & temporary directories
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+tmp/
+
+# Local container runtime data (if ever mounted locally)
+prometheus_data/
+grafana_data/
+alertmanager_data/
+
+# Editor & OS metadata
 .vscode/
 .idea/
+*.iml
 .DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
