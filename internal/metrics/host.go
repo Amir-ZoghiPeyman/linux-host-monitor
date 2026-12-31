@@ -18,14 +18,15 @@ func CollectHost() (Host, error) {
 		return Host{}, fmt.Errorf("get hostname: %w", err)
 	}
 
-	data, err := os.ReadFile("/proc/uptime")
+	uptimePath := procFilePath("", "uptime")
+	data, err := os.ReadFile(uptimePath)
 	if err != nil {
-		return Host{}, fmt.Errorf("read /proc/uptime: %w", err)
+		return Host{}, fmt.Errorf("read %s: %w", uptimePath, err)
 	}
 
 	fields := strings.Fields(string(data))
 	if len(fields) < 1 {
-		return Host{}, fmt.Errorf("unexpected /proc/uptime format: %q", strings.TrimSpace(string(data)))
+		return Host{}, fmt.Errorf("unexpected %s format: %q", uptimePath, strings.TrimSpace(string(data)))
 	}
 
 	uptime, err := strconv.ParseFloat(fields[0], 64)

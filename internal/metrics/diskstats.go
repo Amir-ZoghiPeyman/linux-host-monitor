@@ -3,6 +3,7 @@ package metrics
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -11,20 +12,17 @@ import (
 const sectorSizeBytes uint64 = 512
 
 type DiskIOStats struct {
-	Device         string
-	ReadsCompleted uint64
-	ReadBytes      uint64
+	Device          string
+	ReadsCompleted  uint64
+	ReadBytes       uint64
 	WritesCompleted uint64
-	WriteBytes     uint64
-	IOTimeMillis   uint64
+	WriteBytes      uint64
+	IOTimeMillis    uint64
 }
 
-// CollectDiskIO reads block device I/O counters from /proc/diskstats (or LHM_PROC_DISKSTATS).
+// CollectDiskIO reads block device I/O counters from /proc/diskstats (or LHM_PROC_DISKSTATS / LHM_PROC_ROOT).
 func CollectDiskIO() ([]DiskIOStats, error) {
-	path := os.Getenv("LHM_PROC_DISKSTATS")
-	if path == "" {
-		path = "/proc/diskstats"
-	}
+	path := procFilePath("LHM_PROC_DISKSTATS", "diskstats")
 
 	f, err := os.Open(path)
 	if err != nil {
@@ -46,23 +44,11 @@ func CollectDiskIO() ([]DiskIOStats, error) {
 			continue
 		}
 
-		readsCompleted, err := strconv.ParseUint(fields[3], 10, 64)
-		if err != nil {
+		stat, ok := parseDiskIOFields(device, fields)
+		if !ok {
 			continue
 		}
-		readSectors, _ := strconv.ParseUint(fields[5], 10, 64)
-		writesCompleted, _ := strconv.ParseUint(fields[7], 10, 64)
-		writeSectors, _ := strconv.ParseUint(fields[9], 10, 64)
-		ioTimeMs, _ := strconv.ParseUint(fields[12], 10, 64)
-
-		stats = append(stats, DiskIOStats{
-			Device:          device,
-			ReadsCompleted:  readsCompleted,
-			ReadBytes:       readSectors * sectorSizeBytes,
-			WritesCompleted: writesCompleted,
-			WriteBytes:      writeSectors * sectorSizeBytes,
-			IOTimeMillis:    ioTimeMs,
-		})
+		stats = append(stats, stat)
 	}
 
 	if err := scanner.Err(); err != nil {
@@ -70,4 +56,31 @@ func CollectDiskIO() ([]DiskIOStats, error) {
 	}
 
 	return stats, nil
+}
+
+func parseDiskIOFields(device string, fields []string) (DiskIOStats, bool) {
+	indices := []int{3, 5, 7, 9, 12}
+	vals := make([]uint64, len(indices))
+	for i, idx := range indices {
+		v, err := strconv.ParseUint(fields[idx], 10, 64)
+		if err != nil {
+			return DiskIOStats{}, false
+		}
+		vals[i] = v
+	}
+
+	readSectors := vals[1]
+	writeSectors := vals[3]
+	if readSectors > math.MaxUint64/sectorSizeBytes || writeSectors > math.MaxUint64/sectorSizeBytes {
+		return DiskIOStats{}, false
+	}
+
+	return DiskIOStats{
+		Device:          device,
+		ReadsCompleted:  vals[0],
+		ReadBytes:       readSectors * sectorSizeBytes,
+		WritesCompleted: vals[2],
+		WriteBytes:      writeSectors * sectorSizeBytes,
+		IOTimeMillis:    vals[4],
+	}, true
 }

@@ -1,9 +1,6 @@
 package metrics
 
-import (
-	"fmt"
-	"syscall"
-)
+import "fmt"
 
 type Disk struct {
 	MountPath      string `json:"mount_path"`
@@ -13,18 +10,18 @@ type Disk struct {
 }
 
 func CollectDisk(mountPath string) (Disk, error) {
+	return collectDisk(mountPath, statFS)
+}
+
+func collectDisk(mountPath string, statFn func(string) (uint64, uint64, error)) (Disk, error) {
 	if mountPath == "" {
 		mountPath = "/"
 	}
 
-	var stat syscall.Statfs_t
-	if err := syscall.Statfs(mountPath, &stat); err != nil {
+	totalBytes, availableBytes, err := statFn(mountPath)
+	if err != nil {
 		return Disk{}, fmt.Errorf("statfs %s: %w", mountPath, err)
 	}
-
-	blockSize := uint64(stat.Bsize)
-	totalBytes := stat.Blocks * blockSize
-	availableBytes := stat.Bavail * blockSize
 
 	var usedBytes uint64
 	if totalBytes >= availableBytes {

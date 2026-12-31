@@ -21,10 +21,7 @@ type NetworkInterfaceStats struct {
 }
 
 func CollectNetwork() ([]NetworkInterfaceStats, error) {
-	path := os.Getenv("LHM_PROC_NET_DEV")
-	if path == "" {
-		path = "/proc/net/dev"
-	}
+	path := procFilePath("LHM_PROC_NET_DEV", "net", "dev")
 
 	f, err := os.Open(path)
 	if err != nil {
@@ -54,33 +51,11 @@ func CollectNetwork() ([]NetworkInterfaceStats, error) {
 			continue
 		}
 
-		rxBytes, err := strconv.ParseUint(fields[0], 10, 64)
-		if err != nil {
+		stat, ok := parseNetworkFields(device, fields)
+		if !ok {
 			continue
 		}
-		rxPackets, _ := strconv.ParseUint(fields[1], 10, 64)
-		rxErrors, _ := strconv.ParseUint(fields[2], 10, 64)
-		rxDrops, _ := strconv.ParseUint(fields[3], 10, 64)
-
-		txBytes, err := strconv.ParseUint(fields[8], 10, 64)
-		if err != nil {
-			continue
-		}
-		txPackets, _ := strconv.ParseUint(fields[9], 10, 64)
-		txErrors, _ := strconv.ParseUint(fields[10], 10, 64)
-		txDrops, _ := strconv.ParseUint(fields[11], 10, 64)
-
-		result = append(result, NetworkInterfaceStats{
-			Device:          device,
-			ReceiveBytes:    rxBytes,
-			ReceivePackets:  rxPackets,
-			ReceiveErrors:   rxErrors,
-			ReceiveDrops:    rxDrops,
-			TransmitBytes:   txBytes,
-			TransmitPackets: txPackets,
-			TransmitErrors:  txErrors,
-			TransmitDrops:   txDrops,
-		})
+		result = append(result, stat)
 	}
 
 	if err := scanner.Err(); err != nil {
@@ -88,4 +63,28 @@ func CollectNetwork() ([]NetworkInterfaceStats, error) {
 	}
 
 	return result, nil
+}
+
+func parseNetworkFields(device string, fields []string) (NetworkInterfaceStats, bool) {
+	indices := []int{0, 1, 2, 3, 8, 9, 10, 11}
+	vals := make([]uint64, len(indices))
+	for i, idx := range indices {
+		v, err := strconv.ParseUint(fields[idx], 10, 64)
+		if err != nil {
+			return NetworkInterfaceStats{}, false
+		}
+		vals[i] = v
+	}
+
+	return NetworkInterfaceStats{
+		Device:          device,
+		ReceiveBytes:    vals[0],
+		ReceivePackets:  vals[1],
+		ReceiveErrors:   vals[2],
+		ReceiveDrops:    vals[3],
+		TransmitBytes:   vals[4],
+		TransmitPackets: vals[5],
+		TransmitErrors:  vals[6],
+		TransmitDrops:   vals[7],
+	}, true
 }

@@ -3,6 +3,8 @@ package api
 import (
 	"os"
 	"strings"
+
+	"github.com/Amir-ZoghiPeyman/linux-host-monitor/internal/metrics"
 )
 
 func systemdUnitsFromEnv() []string {
@@ -25,9 +27,5 @@ func systemdUnitsFromEnv() []string {
 }
 
 func procRootFromEnv() string {
-	raw := strings.TrimSpace(os.Getenv("LHM_PROC_ROOT"))
-	if raw == "" {
-		return "/proc"
-	}
-	return strings.TrimRight(raw, "/")
+	return metrics.ProcRoot()
 }
