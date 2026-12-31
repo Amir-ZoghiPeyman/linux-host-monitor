@@ -1,0 +1,14 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: "default"
+
+receivers:
+  - name: "default"
+    # Configure notification channels (webhook_configs / slack_configs / email_configs)
+    # via an untracked local override or secret-injected config. Never commit secrets here.

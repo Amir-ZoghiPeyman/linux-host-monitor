@@ -15,14 +15,15 @@ type CPU struct {
 }
 
 func CollectCPU() (CPU, error) {
-	loadData, err := os.ReadFile("/proc/loadavg")
+	loadavgPath := procFilePath("", "loadavg")
+	loadData, err := os.ReadFile(loadavgPath)
 	if err != nil {
-		return CPU{}, fmt.Errorf("read /proc/loadavg: %w", err)
+		return CPU{}, fmt.Errorf("read %s: %w", loadavgPath, err)
 	}
 
 	fields := strings.Fields(string(loadData))
 	if len(fields) < 3 {
-		return CPU{}, fmt.Errorf("unexpected /proc/loadavg format: %q", strings.TrimSpace(string(loadData)))
+		return CPU{}, fmt.Errorf("unexpected %s format: %q", loadavgPath, strings.TrimSpace(string(loadData)))
 	}
 
 	load1, err := strconv.ParseFloat(fields[0], 64)
@@ -40,7 +41,7 @@ func CollectCPU() (CPU, error) {
 		return CPU{}, fmt.Errorf("parse load_15: %w", err)
 	}
 
-	cores, err := countCPUCores()
+	cores, err := countCPUCores(procFilePath("", "cpuinfo"))
 	if err != nil {
 		return CPU{}, err
 	}
@@ -53,10 +54,10 @@ func CollectCPU() (CPU, error) {
 	}, nil
 }
 
-func countCPUCores() (int, error) {
-	data, err := os.ReadFile("/proc/cpuinfo")
+func countCPUCores(cpuinfoPath string) (int, error) {
+	data, err := os.ReadFile(cpuinfoPath)
 	if err != nil {
-		return 0, fmt.Errorf("read /proc/cpuinfo: %w", err)
+		return 0, fmt.Errorf("read %s: %w", cpuinfoPath, err)
 	}
 
 	cores := 0
@@ -67,7 +68,7 @@ func countCPUCores() (int, error) {
 	}
 
 	if cores == 0 {
-		return 0, fmt.Errorf("no processor entries found in /proc/cpuinfo")
+		return 0, fmt.Errorf("no processor entries found in %s", cpuinfoPath)
 	}
 
 	return cores, nil

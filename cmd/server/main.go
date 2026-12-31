@@ -22,6 +22,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v1/health", api.HealthHandler)
 	mux.HandleFunc("/api/v1/metrics", api.MetricsHandler)
+	mux.HandleFunc("/metrics", api.PrometheusMetricsHandler)
 
 	srv := &http.Server{
 		Addr:              addr,

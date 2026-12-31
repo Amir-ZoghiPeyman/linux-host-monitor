@@ -1,0 +1,7 @@
+[Unit]
+Description=Linux Host Monitor Healthcheck
+After=network-online.target linux-host-monitor.service nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/amir/projects/linux-host-monitor/scripts/healthcheck.sh

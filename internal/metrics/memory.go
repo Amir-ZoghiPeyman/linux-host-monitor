@@ -2,10 +2,13 @@ package metrics
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
 )
+
+const bytesPerKiB uint64 = 1024
 
 type Memory struct {
 	TotalBytes     uint64 `json:"total_bytes"`
@@ -14,13 +17,15 @@ type Memory struct {
 }
 
 func CollectMemory() (Memory, error) {
-	data, err := os.ReadFile("/proc/meminfo")
+	meminfoPath := procFilePath("", "meminfo")
+	data, err := os.ReadFile(meminfoPath)
 	if err != nil {
-		return Memory{}, fmt.Errorf("read /proc/meminfo: %w", err)
+		return Memory{}, fmt.Errorf("read %s: %w", meminfoPath, err)
 	}
 
 	var totalKB uint64
 	var availableKB uint64
+	var hasTotal bool
 
 	lines := strings.Split(string(data), "\n")
 	for _, line := range lines {
@@ -36,6 +41,7 @@ func CollectMemory() (Memory, error) {
 				return Memory{}, fmt.Errorf("parse MemTotal: %w", err)
 			}
 			totalKB = val
+			hasTotal = true
 		case "MemAvailable:":
 			val, err := strconv.ParseUint(fields[1], 10, 64)
 			if err != nil {
@@ -45,8 +51,15 @@ func CollectMemory() (Memory, error) {
 		}
 	}
 
-	totalBytes := totalKB * 1024
-	availableBytes := availableKB * 1024
+	if !hasTotal {
+		return Memory{}, fmt.Errorf("MemTotal not found in %s", meminfoPath)
+	}
+	if totalKB > math.MaxUint64/bytesPerKiB || availableKB > math.MaxUint64/bytesPerKiB {
+		return Memory{}, fmt.Errorf("memory value overflows uint64 bytes")
+	}
+
+	totalBytes := totalKB * bytesPerKiB
+	availableBytes := availableKB * bytesPerKiB
 
 	var usedBytes uint64
 	if totalBytes >= availableBytes {
