@@ -4,6 +4,23 @@
   become: true
 
   tasks:
+    - name: Ensure dedicated LHM system group exists
+      ansible.builtin.group:
+        name: "{{ lhm_group }}"
+        system: true
+        state: present
+      when: lhm_manage_user | bool
+
+    - name: Ensure dedicated non-login LHM system user exists
+      ansible.builtin.user:
+        name: "{{ lhm_user }}"
+        group: "{{ lhm_group }}"
+        system: true
+        shell: /usr/sbin/nologin
+        create_home: false
+        state: present
+      when: lhm_manage_user | bool
+
     - name: Ensure install directory exists
       ansible.builtin.file:
         path: "{{ lhm_install_dir }}"
